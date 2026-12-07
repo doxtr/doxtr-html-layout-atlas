@@ -3,7 +3,7 @@
 Atlas Sphinx HTML layout (`doxtr_atlas` / `doxtr_html_layout_atlas` / `atlas`), inheriting `doxtr_core` with a neutral `doxtr-theme-core` palette by default:
 
 - **Neutral Editorial Design**: Inherits `--dd-*` color and typography tokens from `doxtr-theme-core` (neutral Core palette by default) or any loaded color theme such as `doxtr-theme-aubergine` or `doxtr-theme-solarized`.
-- **PyData-Inspired Reading & Navigation**: Sticky header with global navigation & instant search launcher, viewport-synced left section tree with configurable expansion (`current`, `current_subtree`, `all`), crisp readable prose measure, and right section scrollspy outline.
+- **Editorial Reading & Navigation**: Sticky header with global navigation & instant search launcher, viewport-synced left section tree with configurable expansion (`current`, `current_subtree`, `all`), crisp readable prose measure, and right section scrollspy outline.
 - **Responsive Diagrams & Zoomable Lightbox**: Wide images and SVG/PlantUML diagrams automatically scale down to fit the middle article column without overlapping sidebars, and clicking any diagram opens a full-screen fit-to-viewport lightbox with zoom in (`+`), zoom out (`-`), reset (`0`), and pan controls (opt out per image with `.no-lightbox` or `data-no-lightbox`).
 - **Smart Full-Text Search**: Build-time positional inverted index (`_static/doxtr-search-index.json`) with German/diacritic & orthography folding (`konig` / `koenig` -> `könig`, `strasse` -> `Straße`, `cafe` -> `café`) and DevonTHINK query syntax (`NEAR/n`, `BEFORE/n`, `AFTER/n`, `AND`, `OR`, `NOT`, `-term`, `"exact phrase"`, `*`/`?` wildcards, `title:`/`heading:`/`section:` field prefixes, parentheses).
 
@@ -13,7 +13,7 @@ Atlas Sphinx HTML layout (`doxtr_atlas` / `doxtr_html_layout_atlas` / `atlas`), 
 pip install doxtr-html-layout-atlas
 ```
 
-## Quick Start (Auto-Loading Like `pydata_sphinx_theme`)
+## Quick Start (Zero-Extension Auto-Loading)
 
 No entry in `extensions` is needed for HTML builds — simply set `html_theme`:
 

@@ -1,4 +1,4 @@
-"""Atlas Sphinx HTML layout with PyData-style editorial reading layout and smart search."""
+"""Atlas Sphinx HTML layout with editorial reading layout, sticky navigation, and smart search."""
 
 from __future__ import annotations
 

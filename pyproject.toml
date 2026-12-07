@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "doxtr-html-layout-atlas"
 version = "0.1.0"
 authors = [{ name = "Jens Frey" }]
-description = "Atlas Sphinx HTML layout (PyData-inspired editorial layout, sticky header/TOC, and smart positional search)."
+description = "Atlas Sphinx HTML layout (editorial reading layout, sticky header/TOC, and smart positional search)."
 readme = "README.md"
 requires-python = ">=3.10"
 classifiers = [
