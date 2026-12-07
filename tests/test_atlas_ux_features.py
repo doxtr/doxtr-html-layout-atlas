@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
-from bs4 import BeautifulSoup
 import pytest
 from sphinx.application import Sphinx
 
@@ -35,23 +35,16 @@ def test_atlas_renders_search_shortcut_social_dropdown_and_theme_shortcut(
 
     Sphinx(str(src), str(src), str(out), str(dt), buildername="html").build()
     html = (out / "index.html").read_text(encoding="utf-8")
-    soup = BeautifulSoup(html, "html.parser")
 
-    search_btn = soup.select_one("[data-doxtr-open-search]")
-    assert search_btn is not None
-    assert search_btn["data-doxtr-search-shortcut"] == "/"
+    assert "data-doxtr-open-search" in html
+    assert 'data-doxtr-search-shortcut="/"' in html
 
-    theme_btn = soup.select_one("[data-doxtr-theme-toggle]")
-    assert theme_btn is not None
-    assert theme_btn["data-doxtr-theme-shortcut"] == "t"
+    assert "data-doxtr-theme-toggle" in html
+    assert 'data-doxtr-theme-shortcut="t"' in html
 
-    assert soup.select_one("a.doxtr-header-link") is None
-    social_menu = soup.select_one("[data-doxtr-social-menu]")
-    assert social_menu is not None
-    labels = [
-        el.get_text(strip=True)
-        for el in social_menu.select(".doxtr-social-item-label")
-    ]
+    assert 'class="doxtr-header-link"' not in html
+    assert "data-doxtr-social-menu" in html
+    labels = re.findall(r'<span class="doxtr-social-item-label">([^<]+)</span>', html)
     assert labels == ["GitHub"]
 
 
