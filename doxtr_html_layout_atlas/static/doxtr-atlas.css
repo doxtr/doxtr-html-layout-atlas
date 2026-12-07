@@ -268,8 +268,31 @@
   .doxtr-search-syntax {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.35rem;
     font-size: 0.78rem;
+  }
+
+  .doxtr-search-xlink-hint {
+    margin-inline-start: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--dd-border);
+    border-radius: var(--doxtr-radius-sm);
+    background-color: var(--dd-surface);
+    color: var(--dd-text-muted);
+    font: inherit;
+    font-size: 0.76rem;
+    cursor: pointer;
+  }
+
+  .doxtr-search-xlink-hint:hover,
+  .doxtr-search-xlink-hint:focus-visible {
+    border-color: var(--dd-primary);
+    color: var(--dd-primary);
+    background-color: var(--dd-surface-alt);
   }
 
   .doxtr-search-stats {

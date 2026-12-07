@@ -554,7 +554,7 @@
   }
 
   function addDialogDismissFallback(dialog) {
-    if (!dialog || "closedBy" in HTMLDialogElement.prototype) return;
+    if (!dialog || typeof HTMLDialogElement === "undefined" || "closedBy" in HTMLDialogElement.prototype) return;
     let startedOutside = false;
     dialog.addEventListener("pointerdown", (event) => {
       const rect = dialog.getBoundingClientRect();
@@ -678,12 +678,32 @@
     }
   }
 
-  function isPrimarySearchShortcut(event, inEditable) {
+  function isEditableTarget(target) {
+    if (!target) return false;
+    const tag = typeof target.tagName === "string" ? target.tagName.toUpperCase() : "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+      return true;
+    }
+    if (target.isContentEditable) return true;
+    if (
+      typeof target.closest === "function" &&
+      target.closest('[contenteditable="true"], [contenteditable=""]')
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  function isPrimarySearchShortcut(event, inEditable, configuredShortcut) {
     if (!event || event.defaultPrevented || event.isComposing || event.keyCode === 229) {
       return false;
     }
     const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
-    if (key === "/" && !inEditable && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const shortcut =
+      typeof configuredShortcut === "string" && configuredShortcut.trim()
+        ? configuredShortcut.trim().toLowerCase()
+        : "/";
+    if (key === shortcut && !inEditable && !event.ctrlKey && !event.metaKey && !event.altKey) {
       return true;
     }
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && key === "k") {
@@ -692,11 +712,26 @@
     return false;
   }
 
+  function closeOpenXlinkOverlay(doc) {
+    if (typeof window !== "undefined" && window.DoxtrXlinkSearch && typeof window.DoxtrXlinkSearch.close === "function") {
+      try {
+        window.DoxtrXlinkSearch.close();
+      } catch (_) {}
+    }
+    if (!doc || typeof doc.querySelectorAll !== "function") return;
+    doc.querySelectorAll(".xlink-is-overlay.show").forEach((el) => {
+      el.classList.remove("show");
+    });
+  }
+
   function initBrowserSearchUi() {
     if (typeof document === "undefined") return;
     const modal = document.getElementById("doxtr-search-modal");
     const openBtn = document.querySelector("[data-doxtr-open-search]");
     const closeBtn = document.querySelector("[data-doxtr-close-search]");
+    const configuredShortcut = openBtn
+      ? openBtn.getAttribute("data-doxtr-search-shortcut") || "/"
+      : "/";
     let cachedIndexPromise = null;
 
     function getIndex() {
@@ -707,10 +742,21 @@
     }
 
     function openModal() {
+      closeOpenXlinkOverlay(document);
+      const pageInput = document.querySelector('[data-doxtr-search-input="page"]');
+      if (pageInput && !modal) {
+        pageInput.focus();
+        return;
+      }
       if (!modal || modal.open) return;
-      modal.showModal();
+      if (typeof modal.showModal === "function") {
+        modal.showModal();
+      } else {
+        modal.open = true;
+        modal.setAttribute("open", "");
+      }
       const input = modal.querySelector("[data-doxtr-search-input]");
-      if (input) input.focus();
+      if (input && typeof input.focus === "function") input.focus();
       getIndex().catch(() => {});
     }
 
@@ -718,18 +764,26 @@
     if (openBtn) openBtn.addEventListener("click", openModal);
     if (closeBtn && modal) closeBtn.addEventListener("click", () => modal.close());
 
-    document.addEventListener("keydown", (event) => {
-      const target = event.target;
-      const inEditable =
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.isContentEditable);
-      if (isPrimarySearchShortcut(event, inEditable)) {
+    if (typeof window !== "undefined" && window.Documentation && typeof window.Documentation === "object" && modal) {
+      window.Documentation.focusSearchBar = () => openModal();
+    }
+
+    const onKeydown = (event) => {
+      const inEditable = isEditableTarget(event.target);
+      if (isPrimarySearchShortcut(event, inEditable, configuredShortcut)) {
         event.preventDefault();
+        if (typeof event.stopPropagation === "function") event.stopPropagation();
+        if (typeof event.stopImmediatePropagation === "function") {
+          event.stopImmediatePropagation();
+        }
         openModal();
       }
-    });
+    };
+    const keyTarget =
+      typeof window !== "undefined" && typeof window.addEventListener === "function"
+        ? window
+        : document;
+    keyTarget.addEventListener("keydown", onKeydown, true);
 
     async function renderSearchSurface(surface) {
       const input = document.querySelector(`[data-doxtr-search-input="${surface}"]`);
@@ -825,7 +879,11 @@
   }
 
   if (typeof document !== "undefined") {
-    document.addEventListener("DOMContentLoaded", initBrowserSearchUi);
+    if (document.readyState === "interactive" || document.readyState === "complete") {
+      initBrowserSearchUi();
+    } else {
+      document.addEventListener("DOMContentLoaded", initBrowserSearchUi);
+    }
   }
 
   return {
@@ -839,5 +897,7 @@
     highlightArticleMatches,
     attachSearchKeyboardNavigation,
     isPrimarySearchShortcut,
+    isEditableTarget,
+    initBrowserSearchUi,
   };
 });

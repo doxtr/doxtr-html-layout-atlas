@@ -81,7 +81,7 @@ test("German umlaut and diacritic orthography folding matches konig, koenig, str
   assert.deepEqual(DoxtrSearch.searchIndex(index, "cafe").map((r) => r.id), [0]);
 });
 
-test("DevonTHINK NEAR/n, BEFORE/n, AFTER/n proximity operators", () => {
+test("NEAR/n, BEFORE/n, AFTER/n proximity operators", () => {
   const index = makeTestIndex();
 
   // Doc 1 has "beer brewed fresh across southern Germany" (distance = 5)
@@ -283,7 +283,15 @@ test("isPrimarySearchShortcut opens on Cmd/Ctrl+K or /, never on Cmd/Ctrl+Shift+
     DoxtrSearch.isPrimarySearchShortcut({ key: "/" }, true),
     false
   );
-  // Cmd-Shift-K / Ctrl-Shift-K belong to bookmark search (doxtr-xlink), never site search modal
+  // Cmd-Shift-K / Ctrl-Shift-K and Cmd+/ / Ctrl+/ belong to XLink search, never site search modal
+  assert.equal(
+    DoxtrSearch.isPrimarySearchShortcut({ metaKey: true, key: "/" }, false),
+    false
+  );
+  assert.equal(
+    DoxtrSearch.isPrimarySearchShortcut({ ctrlKey: true, key: "/" }, false),
+    false
+  );
   assert.equal(
     DoxtrSearch.isPrimarySearchShortcut({ metaKey: true, shiftKey: true, key: "K" }, false),
     false
@@ -300,4 +308,127 @@ test("isPrimarySearchShortcut opens on Cmd/Ctrl+K or /, never on Cmd/Ctrl+Shift+
     DoxtrSearch.isPrimarySearchShortcut({ metaKey: true, key: "k", defaultPrevented: true }, false),
     false
   );
+});
+
+test("initBrowserSearchUi capture listener preempts Sphinx doctools.js '/' handler", () => {
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+
+  const docListeners = [];
+  const winCaptureListeners = [];
+  let modalOpened = 0;
+  let inputFocused = 0;
+  let doctoolsCalled = 0;
+
+  const inputEl = {
+    tagName: "INPUT",
+    value: "",
+    addEventListener() {},
+    setAttribute() {},
+    focus() {
+      inputFocused += 1;
+    },
+  };
+  const modalEl = {
+    open: false,
+    showModal() {
+      this.open = true;
+      modalOpened += 1;
+    },
+    addEventListener() {},
+    querySelector(sel) {
+      return sel === "[data-doxtr-search-input]" ? inputEl : null;
+    },
+  };
+
+  globalThis.window = {
+    location: { search: "" },
+    Documentation: { focusSearchBar() {} },
+    addEventListener(type, fn, useCapture) {
+      if (type === "keydown" && useCapture) winCaptureListeners.push(fn);
+    },
+  };
+  globalThis.document = {
+    readyState: "complete",
+    documentElement: { getAttribute: () => "./" },
+    getElementById(id) {
+      return id === "doxtr-search-modal" ? modalEl : null;
+    },
+    querySelector(sel) {
+      if (sel === "[data-doxtr-open-search]") {
+        return {
+          getAttribute: (k) => (k === "data-doxtr-search-shortcut" ? "/" : null),
+          addEventListener() {},
+        };
+      }
+      return null;
+    },
+    querySelectorAll() {
+      return [];
+    },
+    addEventListener(type, fn, useCapture) {
+      if (type === "keydown" && !useCapture) docListeners.push(fn);
+    },
+  };
+
+  try {
+    // Simulate Sphinx doctools.js registering a bubbling document listener first
+    globalThis.document.addEventListener("keydown", (e) => {
+      doctoolsCalled += 1;
+      e.preventDefault();
+    });
+
+    DoxtrSearch.initBrowserSearchUi();
+    assert.equal(winCaptureListeners.length, 1);
+
+    // Dispatch '/': capture listener runs BEFORE document bubbling listener and stops propagation
+    const ev = {
+      key: "/",
+      ctrlKey: false,
+      metaKey: false,
+      altKey: false,
+      defaultPrevented: false,
+      stopped: false,
+      target: { tagName: "BODY", isContentEditable: false },
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+      stopPropagation() {
+        this.stopped = true;
+      },
+      stopImmediatePropagation() {
+        this.stopped = true;
+      },
+    };
+
+    for (const fn of winCaptureListeners) fn(ev);
+    if (!ev.stopped) {
+      for (const fn of docListeners) fn(ev);
+    }
+
+    assert.equal(ev.defaultPrevented, true);
+    assert.equal(ev.stopped, true);
+    assert.equal(doctoolsCalled, 0);
+    assert.equal(modalOpened, 1);
+    assert.equal(inputFocused, 1);
+
+    // Dispatch Cmd+/: must NOT open Smart Search modal
+    modalEl.open = false;
+    const cmdSlashEv = {
+      key: "/",
+      metaKey: true,
+      ctrlKey: false,
+      altKey: false,
+      defaultPrevented: false,
+      target: { tagName: "BODY", isContentEditable: false },
+      preventDefault() {
+        this.defaultPrevented = true;
+      },
+    };
+    for (const fn of winCaptureListeners) fn(cmdSlashEv);
+    assert.equal(modalEl.open, false);
+  } finally {
+    globalThis.document = prevDoc;
+    globalThis.window = prevWin;
+  }
 });

@@ -40,6 +40,17 @@
       <code>"phrase"</code>
       <code>title:</code>
       <code>heading:</code>
+      {%- if doxtr_xlink_global_search %}
+      <button
+        type="button"
+        class="doxtr-search-xlink-hint"
+        data-doxtr-open-xlink-search
+        title="Open XLink bookmark search (Cmd+/ or Ctrl+/)"
+      >
+        <span>XLink bookmarks</span>
+        <kbd class="doxtr-kbd">⌘/</kbd>
+      </button>
+      {%- endif %}
     </div>
 
     <p class="doxtr-search-stats" role="status" data-doxtr-search-stats="modal"></p>
