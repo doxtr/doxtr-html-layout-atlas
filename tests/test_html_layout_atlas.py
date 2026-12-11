@@ -1188,3 +1188,89 @@ Body text with ``inline_code()`` and **bold**.
         font_file = out / "_static" / rel
         assert font_file.is_file() and font_file.stat().st_size > 1000, f"Missing {rel}"
 
+
+def test_atlas_split_navigation_layout_and_top_level_conf_override(tmp_path: Path) -> None:
+    from sphinx.application import Sphinx
+
+    src = tmp_path / "split_src"
+    out = tmp_path / "split_out"
+    (src / "ecosystem").mkdir(parents=True)
+    (src / "core").mkdir(parents=True)
+    (src / "conf.py").write_text(
+        """
+extensions = ["doxtr_html_layout_atlas"]
+html_theme = "doxtr_atlas"
+project = "Atlas Split"
+doxtr_navigation_layout = "split"
+doxtr_navigation_expand = "current"
+""",
+        encoding="utf-8",
+    )
+    (src / "index.rst").write_text(
+        """
+Showcase Root
+=============
+
+.. toctree::
+   :maxdepth: 2
+
+   core/index
+   ecosystem/index
+""",
+        encoding="utf-8",
+    )
+    (src / "core" / "index.rst").write_text("Core Elements\n=============\n\nCore intro.\n", encoding="utf-8")
+    (src / "ecosystem" / "index.rst").write_text(
+        """
+Bundled Ecosystem
+=================
+
+.. toctree::
+   :maxdepth: 2
+
+   needs
+   diagrams
+""",
+        encoding="utf-8",
+    )
+    (src / "ecosystem" / "needs.rst").write_text("sphinx-needs\n============\n\nNeeds.\n", encoding="utf-8")
+    (src / "ecosystem" / "diagrams.rst").write_text(
+        """
+PlantUML, Diagrams, OpenAPI & Todo
+==================================
+
+PlantUML Sequence Diagrams
+--------------------------
+
+Diagram details.
+""",
+        encoding="utf-8",
+    )
+
+    Sphinx(str(src), str(src), str(out), str(tmp_path / "split_dt"), buildername="html", freshenv=True).build()
+
+    eco_idx = (out / "ecosystem" / "index.html").read_text(encoding="utf-8")
+    eco_diag = (out / "ecosystem" / "diagrams.html").read_text(encoding="utf-8")
+    left_match = re.search(r'<aside id="doxtr-sidebar-left"[^>]*>.*?</aside>', eco_idx, re.S)
+    right_match = re.search(r'<aside id="doxtr-sidebar-right"[^>]*>.*?</aside>', eco_idx, re.S)
+    assert left_match is not None and right_match is not None
+
+    left_html = left_match.group(0)
+    right_html = right_match.group(0)
+    assert 'data-nav-layout="split"' in left_html
+    assert "Core Elements" in left_html
+    assert "Bundled Ecosystem" in left_html
+    assert "sphinx-needs" not in left_html
+
+    assert 'data-has-right="true"' in eco_idx
+    assert eco_idx.count("doxtr-nav.js") == 1
+    assert "doxtr-split-nav" in right_html
+    assert "sphinx-needs" in right_html
+    assert "PlantUML, Diagrams, OpenAPI &amp; Todo" in right_html
+    assert "PlantUML Sequence Diagrams" in right_html
+
+    right_diag_match = re.search(r'<aside id="doxtr-sidebar-right"[^>]*>.*?</aside>', eco_diag, re.S)
+    assert right_diag_match is not None
+    assert 'href="index.html"' in right_diag_match.group(0)
+
+

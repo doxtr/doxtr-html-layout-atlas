@@ -42,10 +42,14 @@ The left navigation sidebar stays synchronized with the middle viewport when scr
 html_theme = "doxtr_atlas"
 html_theme_options = {
     "navigation_expand": "current_subtree",  # "current" (default) | "current_subtree" | "all"
+    "navigation_layout": "split",            # "tree" (default) | "split" (chapters left, sections right)
 }
-# Or as a top-level conf.py flag:
+# Or as top-level conf.py flags:
 # doxtr_navigation_expand = "all"
+# doxtr_navigation_layout = "split"
 ```
+
+When `"navigation_layout": "split"` (or `doxtr_navigation_layout = "split"`) is configured, the left sidebar shows only top-level chapters/parts while the right sidebar renders the grouped child pages and sections of the active chapter/part.
 
 ## Mixing & Matching Layouts per Format
 
