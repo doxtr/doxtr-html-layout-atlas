@@ -403,13 +403,13 @@
 
   .doxtr-media-zoom-wrap {
     position: relative;
-    display: inline-block;
-    vertical-align: middle;
+    display: block;
+    width: fit-content;
+    max-width: 100% !important;
+    min-width: 0;
   }
 
   .doxtr-media-zoom-wrap.is-centered {
-    display: block;
-    width: fit-content;
     margin-inline: auto;
   }
 

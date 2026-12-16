@@ -824,8 +824,9 @@ Wide Diagrams
     lightbox_js = out / "_static" / "doxtr-lightbox.js"
 
     assert lightbox_js.is_file()
-    assert "doxtr-lightbox.js" in index_html
-    assert 'id="doxtr-lightbox"' in index_html
+    assert index_html.count("doxtr-lightbox.js") == 1
+    assert index_html.count('id="doxtr-lightbox"') == 1
+    assert 'data-doxtr-lightbox-max-zoom="800"' in index_html
     assert 'closedby="any"' in index_html
     assert 'role="dialog"' not in index_html
     assert "data-doxtr-lightbox-zoom-in" in index_html
